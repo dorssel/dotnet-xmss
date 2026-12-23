@@ -1,0 +1,78 @@
+SPDX-FileCopyrightText: 2026 Frans van Dorsselaer
+
+SPDX-License-Identifier: MIT
+
+diff --git a/tests/test-endianness.c b/tests/test-endianness.c
+index 76b7556..99e65b1 100644
+--- a/tests/test-endianness.c
++++ b/tests/test-endianness.c
+@@ -62,7 +62,7 @@ static bool test_big_endian_to_native(void)
+     return success;
+ }
+ 
+-static bool test_inplace_big_endian_to_native_count(uint_fast16_t count)
++static bool test_inplace_big_endian_to_native_count(unsigned int count)
+ {
+     /* 1 more than the test data to check for overruns */
+     uint32_t buf[TEST_COUNT] = { 0 };
+diff --git a/tests/test-xmss_sign_verify.c b/tests/test-xmss_sign_verify.c
+index 5b5c79c..e9a2af0 100644
+--- a/tests/test-xmss_sign_verify.c
++++ b/tests/test-xmss_sign_verify.c
+@@ -48,6 +48,8 @@ static bool sign_verify_test(XmssParameterSetOID test_parameter_set)
+ 
+     XmssIndexObfuscationSetting index_obfuscation_setting = XMSS_INDEX_OBFUSCATION_OFF;
+ 
++    int count = 0;
++
+     /* Call xmss_generate_private_key with some reasonable params. */
+     success = success && xmss_generate_private_key(&key_context, &stateless_blob, &stateful_blob,
+             &secure_random_buffer, index_obfuscation_setting, &random_buffer, context_ptr_dynamic) == XMSS_OKAY;
+@@ -97,10 +99,13 @@ static bool sign_verify_test(XmssParameterSetOID test_parameter_set)
+     free(signature_blob);
+     signature_blob = NULL;
+     success = success && XMSS_OKAY == xmss_sign_message(&signature_blob, key_context, &message);
++    printf("%d: %d\n", count++, success); success = true;
+ 
+     leaf_index = 0xffff;
+     success = success && XMSS_OKAY == xmss_leaf_index_of_signature(&leaf_index, signature);
++    printf("%d: %d, leaf_index: %u\n", count++, success, leaf_index); success = true;
+     success = success && 1 == leaf_index;
++    printf("%d: %d\n", count++, success); success = true;
+ 
+     // Verify message with different "corner case" part sizes (block size SHA256: 64, SHAKE256/256: 136)
+     // We'll test every combination of first part size + part size for the remainder (i.e., this is 400+ test cases).
+@@ -141,6 +146,7 @@ static bool sign_verify_test(XmssParameterSetOID test_parameter_set)
+ 
+             success = success && XMSS_OKAY == xmss_verification_init(&verification_ctx, &exported_public_key, signature,
+                 signature_blob->data_size);
++    printf("%d: %d\n", count++, success); success = true;
+             while (remaining > 0) {
+                 if (part_size > remaining) {
+                     // we've reached the end, this is the final part
+@@ -149,7 +155,9 @@ static bool sign_verify_test(XmssParameterSetOID test_parameter_set)
+ 
+                 success = success && XMSS_OKAY == xmss_verification_update(&verification_ctx, part, part_size,
+                     &part_verify);
++    printf("%d: %d\n", count++, success); success = true;
+                 success = success && part_verify == part;
++    printf("%d: %d\n", count++, success); success = true;
+ 
+                 part += part_size;
+                 remaining -= part_size;
+@@ -158,12 +166,14 @@ static bool sign_verify_test(XmssParameterSetOID test_parameter_set)
+             }
+             success = success && XMSS_OKAY == xmss_verification_check(&verification_ctx, &exported_public_key,
+                 sizeof(message_buffer));
++    printf("%d: %d\n", count++, success); success = true;
+             // redundant, for fault tolerance
+             success = success && XMSS_OKAY == xmss_verification_check(&verification_ctx, &exported_public_key,
+                 sizeof(message_buffer));
++    printf("%d: %d\n", count++, success); success = true;
+         }
+     }
+-
++    printf("%d: %d\n", count++, success); success = true;
+     free(signature_blob);
+     free(keygen_context);
+     xmss_free_key_context(key_context);

@@ -44,7 +44,9 @@ jobs:
           -DCMAKE_C_COMPILER=clang
 
       - name: Build
-        run: cmake --build build
+        run: |
+          cmake --build build
+          strip --strip-all build/src/libxmss.so
 
       - name: Test
         working-directory: build

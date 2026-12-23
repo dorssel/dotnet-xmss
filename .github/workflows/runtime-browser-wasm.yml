@@ -33,11 +33,6 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Patch for WASM
-        run: |
-          cp libc/xmss.c xmss-library/src/
-          patch --directory=xmss-library --strip=1 < libc/wasm.diff
-
       - name: Prepare packages
         run: |
           sudo apt-get update
@@ -50,7 +45,6 @@ jobs:
           -B build
           -DXMSS_C99_COMPATIBLE=OFF
           -DCMAKE_EXE_LINKER_FLAGS="-s NODERAWFS=1"
-          -DCMAKE_STATIC_LIBRARY_PREFIX_C=""
 
       - name: Configure (pthread)
         run: >
@@ -60,13 +54,14 @@ jobs:
           -DXMSS_C99_COMPATIBLE=OFF
           -DCMAKE_C_FLAGS="-pthread"
           -DCMAKE_EXE_LINKER_FLAGS="-s NODERAWFS=1"
-          -DCMAKE_STATIC_LIBRARY_PREFIX_C=""
 
       - name: Build
-        run: cmake --build build
+        run: |
+          cmake --build build
 
       - name: Build (pthread)
-        run: cmake --build build-pthread
+        run: |
+          cmake --build build-pthread
 
       - name: Test
         working-directory: build
@@ -83,8 +78,8 @@ jobs:
       - name: Copy artifacts
         run: |
           mkdir -p "Xmss/runtimes/${{ env.RUNTIME }}/nativeassets/pthread"
-          cp build/src/xmss.a "Xmss/runtimes/${{ env.RUNTIME }}/nativeassets/xmss.a"
-          cp build-pthread/src/xmss.a "Xmss/runtimes/${{ env.RUNTIME }}/nativeassets/pthread/xmss.a"
+          cp build/src/CMakeFiles/xmss.dir/libxmss.c.o "Xmss/runtimes/${{ env.RUNTIME }}/nativeassets/xmss.o"
+          cp build-pthread/src/CMakeFiles/xmss.dir/libxmss.c.o "Xmss/runtimes/${{ env.RUNTIME }}/nativeassets/pthread/xmss.o"
 
       - name: Save runtime cache
         id: save-runtime-cache

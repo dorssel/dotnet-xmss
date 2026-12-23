@@ -25,7 +25,7 @@ sealed unsafe class AssemblyTests
     {
         var version = SafeNativeMethods.xmss_library_get_version();
 
-        Assert.AreEqual(0x00020000u, version);
+        Assert.AreEqual(0x00030000u, version);
     }
 
     static int AllocationCount;
@@ -141,7 +141,7 @@ sealed unsafe class AssemblyTests
             Assert.AreEqual(XmssError.XMSS_OKAY, result);
         }
 
-        result = UnsafeNativeMethods.xmss_verification_check(ref verificationContext, in publicKey);
+        result = UnsafeNativeMethods.xmss_verification_check(ref verificationContext, in publicKey, (nuint)message.Length);
         Assert.AreEqual(XmssError.XMSS_OKAY, result);
 
         UnsafeNativeMethods.xmss_free_signing_context(signingContext);
