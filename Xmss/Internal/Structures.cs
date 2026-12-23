@@ -140,7 +140,7 @@ static partial class Defines
         return Unsafe.SizeOf<XmssSignatureBlob>() + XMSS_SIGNATURE_SIZE(param_set);
     }
 
-    internal const int XMSS_VERIFICATION_CONTEXT_SIZE = 4 + 4 + 8 + 8 + 200 + 8 + 32;
+    internal const int XMSS_VERIFICATION_CONTEXT_SIZE = 4 + 4 + 8 + 8 + 200 + 8 + 32 + 8;
 }
 
 [StructLayout(LayoutKind.Explicit)]

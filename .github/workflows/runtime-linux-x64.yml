@@ -33,6 +33,10 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      - name: Patch library
+        run: |
+          git apply --directory xmss-library xmss-library.patch
+
       - name: Configure
         run: >
           cmake
@@ -42,9 +46,13 @@ jobs:
           -DXMSS_ENABLE_FREESTANDING=ON
           -DXMSS_C99_COMPATIBLE=OFF
           -DCMAKE_C_COMPILER=clang
+          -DCMAKE_SHARED_LIBRARY_PREFIX_C=""
+          -DCMAKE_PLATFORM_NO_VERSIONED_SONAME=ON
 
       - name: Build
-        run: cmake --build build
+        run: |
+          cmake --build build
+          strip --strip-all build/src/xmss.so
 
       - name: Test
         working-directory: build
@@ -53,7 +61,7 @@ jobs:
       - name: Copy artifact
         run: |
           mkdir -p "Xmss/runtimes/${{ env.RUNTIME }}/native"
-          cp build/src/libxmss.so "Xmss/runtimes/${{ env.RUNTIME }}/native/xmss.so"
+          cp build/src/xmss.so "Xmss/runtimes/${{ env.RUNTIME }}/native/xmss.so"
 
       - name: Save runtime cache
         id: save-runtime-cache

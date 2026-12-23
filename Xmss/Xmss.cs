@@ -881,15 +881,17 @@ public sealed class Xmss
                     }
                     XmssException.ThrowIfNotOkay(result);
 
+                    nuint messageLength = 0;
                     int bytesRead;
                     while ((bytesRead = data.Read(new(bufferPtr, buffer.Length))) != 0)
                     {
                         result = UnsafeNativeMethods.xmss_verification_update(ref context, bufferPtr, (nuint)bytesRead, out var bufferPtrVerify);
                         XmssException.ThrowIfNotOkay(result);
                         XmssException.ThrowFaultDetectedIf(bufferPtrVerify != bufferPtr);
+                        messageLength += (nuint)bytesRead;
                     }
 
-                    result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey);
+                    result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey, messageLength);
                     if (result == XmssError.XMSS_ERR_INVALID_SIGNATURE)
                     {
                         return false;
@@ -933,7 +935,7 @@ public sealed class Xmss
                 XmssException.ThrowIfNotOkay(result);
                 XmssException.ThrowFaultDetectedIf(dataPtrVerify != dataPtr);
 
-                result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey);
+                result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey, (nuint)data.Length);
                 if (result == XmssError.XMSS_ERR_INVALID_SIGNATURE)
                 {
                     return false;

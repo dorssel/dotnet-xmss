@@ -33,6 +33,10 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      - name: Patch library
+        run: |
+          git apply --directory xmss-library xmss-library.patch
+
       - name: Configure
         run: >
           cmake
