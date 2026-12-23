@@ -40,10 +40,7 @@ jobs:
           -B build
           -DBUILD_SHARED_LIBS=ON
           -DXMSS_C99_COMPATIBLE=OFF
-          -DXMSS_SHAKE256_256=OverrideInternal
-          -DXMSS_HASH_OVERRIDE_SOURCES="../../libc/libc.c"
-          -DCMAKE_C_FLAGS="/Oi- /GS- /Gs8192"
-          -DCMAKE_SHARED_LINKER_FLAGS="/NODEFAULTLIB /NOENTRY"
+          -DCMAKE_C_COMPILER=clang
           -A x64
 
       - name: Build

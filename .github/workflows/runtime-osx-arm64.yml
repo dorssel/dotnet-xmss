@@ -42,6 +42,7 @@ jobs:
           -DXMSS_C99_COMPATIBLE=OFF
           -DCMAKE_C_COMPILER=clang
           -DCMAKE_C_FLAGS="-Wno-error=implicit-int-conversion"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
 
       - name: Build
         run: cmake --build build
