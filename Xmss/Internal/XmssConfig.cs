@@ -6,7 +6,7 @@ namespace Dorssel.Security.Cryptography.Internal;
 
 static partial class Defines
 {
-    internal const int XMSS_LIBRARY_VERSION_MAJOR = 2;
+    internal const int XMSS_LIBRARY_VERSION_MAJOR = 3;
 
     internal const int XMSS_LIBRARY_VERSION_MINOR = 0;
 

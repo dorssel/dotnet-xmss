@@ -39,14 +39,14 @@ jobs:
           -S xmss-library
           -B build
           -DBUILD_SHARED_LIBS=ON
+          -DXMSS_ENABLE_FREESTANDING=ON
           -DXMSS_C99_COMPATIBLE=OFF
-          -DXMSS_SHAKE256_256=OverrideInternal
-          -DXMSS_HASH_OVERRIDE_SOURCES="../../libc/libc.c"
           -DCMAKE_C_COMPILER=clang
-          -DCMAKE_SHARED_LINKER_FLAGS="-nostdlib -s"
 
       - name: Build
-        run: cmake --build build
+        run: |
+          cmake --build build
+          strip --strip-all build/src/libxmss.so
 
       - name: Test
         working-directory: build
