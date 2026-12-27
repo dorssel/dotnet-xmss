@@ -2,7 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
+using System.Runtime.CompilerServices;
 using Dorssel.Security.Cryptography;
+using Dorssel.Security.Cryptography.Internal;
 
 namespace UnitTests;
 
@@ -12,6 +14,7 @@ sealed class VerifyTests
     static readonly byte[] Message = [42];
     static byte[] PublicKey = [];
     static byte[] Signature = [];
+    static byte[] Signature2 = [];
 
     [ClassInitialize]
     public static async Task ClassInitialize(TestContext testContext)
@@ -24,6 +27,7 @@ sealed class VerifyTests
 
         PublicKey = xmss.ExportRfcPublicKey();
         Signature = xmss.Sign(Message);
+        Signature2 = xmss.Sign(Message);
     }
 
     [TestMethod]
@@ -92,5 +96,26 @@ sealed class VerifyTests
 
         using var stream = new MemoryStream([.. Message, 1]);
         Assert.IsFalse(xmss.Verify(stream, Signature));
+    }
+
+    [TestMethod]
+    public void GetLeafIndexOfSignature()
+    {
+        using var xmss = new Xmss();
+        var leafIndex1 = xmss.GetLeafIndexOfSignature(Signature);
+        Assert.IsLessThan(1024u, leafIndex1);
+        var leafIndex2 = xmss.GetLeafIndexOfSignature(Signature2);
+        Assert.IsLessThan(1024u, leafIndex2);
+        Assert.AreNotEqual(leafIndex1, leafIndex2);
+    }
+
+    [TestMethod]
+    public void GetLeafIndexOfSignature_TooShort()
+    {
+        using var xmss = new Xmss();
+        Assert.ThrowsExactly<ArgumentException>(() =>
+        {
+            _ = xmss.GetLeafIndexOfSignature(Signature.AsSpan(..(Unsafe.SizeOf<XmssSignature>() - 1)));
+        });
     }
 }

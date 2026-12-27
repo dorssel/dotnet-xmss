@@ -24,8 +24,7 @@ CODEOWNERS      text
 *.props    text
 *.targets  text
 
-libc/*.c   text eol=lf
-*.diff     text eol=lf
+*.patch    text eol=lf
 *.cfg      text
 
 *.razor   text

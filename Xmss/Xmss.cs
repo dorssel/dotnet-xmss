@@ -7,6 +7,7 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Formats.Asn1;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
@@ -305,61 +306,56 @@ public sealed class Xmss
         wrappedStateManager.Load(XmssKeyPart.PrivateStateless, privateKeyStatelessBlob.Data);
         wrappedStateManager.Load(XmssKeyPart.PrivateStateful, privateKeyStatefulBlob.Data);
 
-        foreach (var oid in Enum.GetValues<XmssParameterSetOID>())
+        result = UnsafeNativeMethods.xmss_get_parameter_set_in_private_key_stateless(out var oid, privateKeyStatelessBlob.AsRef());
+        XmssException.ThrowIfNotOkay(result);
+
+        using var keyContext = new CriticalXmssKeyContextHandle();
+        using var signingContext = new CriticalXmssSigningContextHandle();
+
+        unsafe // DevSkim: ignore DS172412
         {
-            using var keyContext = new CriticalXmssKeyContextHandle();
-            using var signingContext = new CriticalXmssSigningContextHandle();
+            result = UnsafeNativeMethods.xmss_context_initialize(ref signingContext.AsPointerRef(), oid,
+                &UnmanagedFunctions.Realloc, &UnmanagedFunctions.Free, &UnmanagedFunctions.Zeroize);
+            XmssException.ThrowIfNotOkay(result);
 
-            unsafe // DevSkim: ignore DS172412
+            result = UnsafeNativeMethods.xmss_load_private_key(ref keyContext.AsPointerRef(),
+                privateKeyStatelessBlob.AsRef(), privateKeyStatefulBlob.AsRef(), signingContext.AsRef());
+            XmssException.ThrowIfNotOkay(result);
+
+            ResetState();
+            ParameterSet = (XmssParameterSet)oid;
+            PrivateKey = new(wrappedStateManager);
+            PrivateKey.KeyContext.SwapWith(keyContext);
+            PrivateKey.StatefulBlob.SwapWith(privateKeyStatefulBlob);
+
+            // Now try to load the internal public key part, but failure is not fatal.
+            try
             {
-                result = UnsafeNativeMethods.xmss_context_initialize(ref signingContext.AsPointerRef(), oid,
-                    &UnmanagedFunctions.Realloc, &UnmanagedFunctions.Free, &UnmanagedFunctions.Zeroize);
-                XmssException.ThrowIfNotOkay(result);
-
-                result = UnsafeNativeMethods.xmss_load_private_key(ref keyContext.AsPointerRef(),
-                    privateKeyStatelessBlob.AsRef(), privateKeyStatefulBlob.AsRef(), signingContext.AsRef());
-            }
-            if (result == XmssError.XMSS_OKAY)
-            {
-                ResetState();
-                ParameterSet = (XmssParameterSet)oid;
-                PrivateKey = new(wrappedStateManager);
-                PrivateKey.KeyContext.SwapWith(keyContext);
-                PrivateKey.StatefulBlob.SwapWith(privateKeyStatefulBlob);
-
-                // Now try to load the internal public key part, but failure is not fatal.
                 try
                 {
-                    try
-                    {
-                        using var publicKeyInternalBlob = CriticalXmssPublicKeyInternalBlobHandle.Alloc(XmssCacheType.XMSS_CACHE_TOP, 0,
-                            ParameterSet);
-                        wrappedStateManager.Load(XmssKeyPart.Public, publicKeyInternalBlob.Data);
+                    using var publicKeyInternalBlob = CriticalXmssPublicKeyInternalBlobHandle.Alloc(XmssCacheType.XMSS_CACHE_TOP, 0,
+                        ParameterSet);
+                    wrappedStateManager.Load(XmssKeyPart.Public, publicKeyInternalBlob.Data);
 
-                        unsafe // DevSkim: ignore DS172412
-                        {
-                            // The cache will be automatically freed with the key context; we don't need it.
-                            XmssInternalCache* cache = null;
-                            result = UnsafeNativeMethods.xmss_load_public_key(ref cache, ref PrivateKey.KeyContext.AsRef(),
-                                publicKeyInternalBlob.AsRef());
-                            XmssException.ThrowIfNotOkay(result);
-                        }
-                        result = UnsafeNativeMethods.xmss_export_public_key(out PublicKey, PrivateKey.KeyContext.AsRef());
+                    unsafe // DevSkim: ignore DS172412
+                    {
+                        // The cache will be automatically freed with the key context; we don't need it.
+                        XmssInternalCache* cache = null;
+                        result = UnsafeNativeMethods.xmss_load_public_key(ref cache, ref PrivateKey.KeyContext.AsRef(),
+                            publicKeyInternalBlob.AsRef());
                         XmssException.ThrowIfNotOkay(result);
-                        HasPublicKey = true;
                     }
-                    catch (Exception ex)
-                    {
-                        throw new IgnoreException(ex);
-                    }
+                    result = UnsafeNativeMethods.xmss_export_public_key(out PublicKey, PrivateKey.KeyContext.AsRef());
+                    XmssException.ThrowIfNotOkay(result);
+                    HasPublicKey = true;
                 }
-                catch (IgnoreException) { }
-
-                return;
+                catch (Exception ex)
+                {
+                    throw new IgnoreException(ex);
+                }
             }
+            catch (IgnoreException) { }
         }
-        // None of the OIDs worked.
-        throw new XmssException(XmssError.XMSS_ERR_INVALID_BLOB);
     }
 
     /// <summary>
@@ -881,15 +877,17 @@ public sealed class Xmss
                     }
                     XmssException.ThrowIfNotOkay(result);
 
+                    nuint messageLength = 0;
                     int bytesRead;
                     while ((bytesRead = data.Read(new(bufferPtr, buffer.Length))) != 0)
                     {
                         result = UnsafeNativeMethods.xmss_verification_update(ref context, bufferPtr, (nuint)bytesRead, out var bufferPtrVerify);
                         XmssException.ThrowIfNotOkay(result);
                         XmssException.ThrowFaultDetectedIf(bufferPtrVerify != bufferPtr);
+                        messageLength += (nuint)bytesRead;
                     }
 
-                    result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey);
+                    result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey, messageLength);
                     if (result == XmssError.XMSS_ERR_INVALID_SIGNATURE)
                     {
                         return false;
@@ -933,13 +931,36 @@ public sealed class Xmss
                 XmssException.ThrowIfNotOkay(result);
                 XmssException.ThrowFaultDetectedIf(dataPtrVerify != dataPtr);
 
-                result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey);
+                result = UnsafeNativeMethods.xmss_verification_check(ref context, PublicKey, (nuint)data.Length);
                 if (result == XmssError.XMSS_ERR_INVALID_SIGNATURE)
                 {
                     return false;
                 }
                 XmssException.ThrowIfNotOkay(result);
                 return true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Obtain the leaf index of a signature.
+    /// </summary>
+    /// <param name="signature">The signature to query.</param>
+    /// <returns>The leaf index in <paramref name="signature"/> (using native endianness).</returns>
+    /// <exception cref="ArgumentException">If signature is too short.</exception>
+    public uint GetLeafIndexOfSignature(ReadOnlySpan<byte> signature)
+    {
+        if (signature.Length < Unsafe.SizeOf<XmssSignature>())
+        {
+            throw new ArgumentException("Signature is too short.", nameof(signature));
+        }
+        unsafe // DevSkim: ignore DS172412
+        {
+            fixed (byte* signaturePtr = signature)
+            {
+                var result = UnsafeNativeMethods.xmss_leaf_index_of_signature(out var index, *(XmssSignature*)signaturePtr);
+                XmssException.ThrowIfNotOkay(result);
+                return index;
             }
         }
     }
@@ -1088,18 +1109,20 @@ public sealed class Xmss
         }
     }
 
-    static void DecodeXmssPublicKey(ReadOnlySpan<byte> source, out XmssPublicKey publicKey,
-        out XmssParameterSet parameterSet, out int bytesRead, bool exact)
+    void ImportXmssPublicKey(ReadOnlySpan<byte> source, out int bytesRead, bool exact)
     {
         if (source.Length < sizeof(XmssParameterSetOID))
         {
             throw new CryptographicException("Key value too short.");
         }
+        // Unlike the native XMSS library, we allow the caller to provide a buffer that may hold a public key for an unsupported
+        // parameter set, which could be shorter than sizeof(XmssPublicKey). We cannot use xmss_get_parameter_set_in_exported_public_key().
         var parameterSetOID = (XmssParameterSetOID)BinaryPrimitives.ReadUInt32BigEndian(source);
         if (!Enum.IsDefined(parameterSetOID))
         {
             throw new CryptographicException($"Unsupported parameter set ({parameterSetOID}).");
         }
+        // Only now we can check if the source buffer is large enough to hold a public key for the parameter set.
         if (source.Length < Defines.XMSS_PUBLIC_KEY_SIZE)
         {
             throw new CryptographicException("Key value too short.");
@@ -1108,13 +1131,14 @@ public sealed class Xmss
         {
             throw new CryptographicException("Key value wrong size.");
         }
-        XmssException.ThrowFaultDetectedIf(!MemoryMarshal.TryRead(source, out publicKey));
+        ResetState();
+        PublicKey = MemoryMarshal.AsRef<XmssPublicKey>(source);
+        ParameterSet = (XmssParameterSet)parameterSetOID;
+        HasPublicKey = true;
         bytesRead = Defines.XMSS_PUBLIC_KEY_SIZE;
-        parameterSet = (XmssParameterSet)parameterSetOID;
     }
 
-    static void DecodeAsnPublicKey(ReadOnlySpan<byte> source, out XmssPublicKey publicKey,
-        out XmssParameterSet parameterSet, out int bytesRead, bool exact)
+    void ImportAsnPublicKey(ReadOnlySpan<byte> source, out int bytesRead, bool exact)
     {
         byte[] xmssPublicKeyData;
         int bytesConsumed;
@@ -1132,12 +1156,11 @@ public sealed class Xmss
             throw new CryptographicException("Invalid ASN.1 format.", ex);
         }
 
-        DecodeXmssPublicKey(xmssPublicKeyData, out publicKey, out parameterSet, out _, true);
+        ImportXmssPublicKey(xmssPublicKeyData, out _, true);
         bytesRead = bytesConsumed;
     }
 
-    static void DecodeSubjectPublicKeyInfo(ReadOnlySpan<byte> source, out XmssPublicKey publicKey,
-        out XmssParameterSet parameterSet, out int bytesRead, bool exact)
+    void ImportSubjectPublicKeyInfo(ReadOnlySpan<byte> source, out int bytesRead, bool exact)
     {
         var x509publicKey = System.Security.Cryptography.X509Certificates.PublicKey.CreateFromSubjectPublicKeyInfo(source, out var bytesConsumed);
         if (exact && bytesConsumed < source.Length)
@@ -1145,16 +1168,8 @@ public sealed class Xmss
             throw new CryptographicException("SubjectPublicKeyInfo too long.");
         }
         ThrowIfUnsupportedAlgorithmOid(x509publicKey.Oid);
-        DecodeXmssPublicKey(x509publicKey.EncodedKeyValue.RawData, out publicKey, out parameterSet, out var _, true);
+        ImportXmssPublicKey(x509publicKey.EncodedKeyValue.RawData, out var _, true);
         bytesRead = bytesConsumed;
-    }
-
-    void ImportXmssPublicKey(XmssParameterSet parameterSet, in XmssPublicKey publicKey)
-    {
-        ResetState();
-        PublicKey = publicKey;
-        ParameterSet = parameterSet;
-        HasPublicKey = true;
     }
 
     /// <summary>
@@ -1215,14 +1230,12 @@ public sealed class Xmss
             {
                 case XmssPublicKeyLabel:
                     {
-                        DecodeAsnPublicKey(data, out var publicKey, out var parameterSet, out _, true);
-                        ImportXmssPublicKey(parameterSet, publicKey);
+                        ImportAsnPublicKey(data, out _, true);
                         return;
                     }
                 case PublicKeyLabel:
                     {
-                        DecodeSubjectPublicKeyInfo(data, out var publicKey, out var parameterSet, out _, true);
-                        ImportXmssPublicKey(parameterSet, publicKey);
+                        ImportSubjectPublicKeyInfo(data, out _, true);
                         return;
                     }
                 case CertificateLabel:
@@ -1248,8 +1261,7 @@ public sealed class Xmss
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
 
-        DecodeXmssPublicKey(source, out var publicKey, out var parameterSet, out bytesRead, false);
-        ImportXmssPublicKey(parameterSet, publicKey);
+        ImportXmssPublicKey(source, out bytesRead, false);
     }
 
     /// <summary>
@@ -1261,8 +1273,7 @@ public sealed class Xmss
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
 
-        DecodeAsnPublicKey(source, out var publicKey, out var parameterSet, out var bytesConsumed, false);
-        ImportXmssPublicKey(parameterSet, publicKey);
+        ImportAsnPublicKey(source, out var bytesConsumed, false);
         bytesRead = bytesConsumed;
     }
 
@@ -1275,8 +1286,7 @@ public sealed class Xmss
     {
         ObjectDisposedException.ThrowIf(IsDisposed, this);
 
-        DecodeSubjectPublicKeyInfo(source, out var publicKey, out var parameterSet, out var bytesConsumed, false);
-        ImportXmssPublicKey(parameterSet, publicKey);
+        ImportSubjectPublicKeyInfo(source, out var bytesConsumed, false);
         bytesRead = bytesConsumed;
     }
 
@@ -1290,8 +1300,7 @@ public sealed class Xmss
         ObjectDisposedException.ThrowIf(IsDisposed, this);
 
         ThrowIfUnsupportedAlgorithmOid(publicKey.Oid);
-        DecodeXmssPublicKey(publicKey.EncodedKeyValue.RawData, out var xmssPublicKey, out var parameterSet, out var _, true);
-        ImportXmssPublicKey(parameterSet, xmssPublicKey);
+        ImportXmssPublicKey(publicKey.EncodedKeyValue.RawData, out var _, true);
     }
 
     /// <summary>
@@ -1304,8 +1313,7 @@ public sealed class Xmss
         ObjectDisposedException.ThrowIf(IsDisposed, this);
 
         ThrowIfUnsupportedAlgorithmOid(new(certificate.GetKeyAlgorithm()));
-        DecodeXmssPublicKey(certificate.GetPublicKey(), out var publicKey, out var parameterSet, out var _, true);
-        ImportXmssPublicKey(parameterSet, publicKey);
+        ImportXmssPublicKey(certificate.GetPublicKey(), out var _, true);
     }
 
     /// <summary>
