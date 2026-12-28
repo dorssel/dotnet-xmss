@@ -69,11 +69,18 @@ static partial class UnsafeNativeMethods
         in XmssPrivateKeyStatelessBlob private_key, in XmssKeyContext key_context);
 
     [LibraryImport("xmss")]
+    internal static partial XmssError xmss_get_parameter_set_in_private_key_stateless(out XmssParameterSetOID parameter_set,
+        in XmssPrivateKeyStatelessBlob private_key);
+
+    [LibraryImport("xmss")]
     internal static partial XmssError xmss_verify_private_key_stateless(in XmssPrivateKeyStatelessBlob private_key, in XmssSigningContext context);
 
     [LibraryImport("xmss")]
     internal static partial XmssError xmss_verify_private_key_stateful(in XmssPrivateKeyStatefulBlob key_usage,
         in XmssPrivateKeyStatelessBlob private_key, in XmssKeyContext key_context, in XmssSigningContext signing_context);
+
+    [LibraryImport("xmss")]
+    internal static partial XmssError xmss_get_parameter_set_in_public_key(out XmssParameterSetOID parameter_set, in XmssPublicKeyInternalBlob pub_key);
 
     [LibraryImport("xmss")]
     internal static partial XmssError xmss_get_caching_in_public_key(out XmssCacheType cache_type, out uint cache_level,
@@ -84,4 +91,11 @@ static partial class UnsafeNativeMethods
 
     [LibraryImport("xmss")]
     internal static partial XmssError xmss_verify_exported_public_key(in XmssPublicKey exported_pub_key, in XmssKeyContext key_context);
+
+    [LibraryImport("xmss")]
+    internal static partial XmssError xmss_export_public_key_from_stored_keys(out XmssPublicKey exported_pub_key, in XmssPrivateKeyStatelessBlob private_key,
+        in XmssPublicKeyInternalBlob pub_key);
+
+    [LibraryImport("xmss")]
+    internal static partial XmssError xmss_get_parameter_set_in_exported_public_key(out XmssParameterSetOID parameter_set, in XmssPublicKey exported_pub_key);
 }

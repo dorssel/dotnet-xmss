@@ -53,6 +53,7 @@ else
         }
         else
         {
+            <p>Signature leaf index: @SignatureLeafIndex</p>
             <p>Signature:</p>
             <pre>@Convert.ToBase64String(Signature, Base64FormattingOptions.InsertLineBreaks)</pre>
         }
@@ -80,6 +81,7 @@ else
         }
     }
     byte[] Signature = Array.Empty<byte>();
+    uint SignatureLeafIndex;
 
     protected override void OnInitialized()
     {
@@ -104,7 +106,7 @@ else
     void CreateKey()
     {
         new LocalStorageStateManager(LocalStorage, KeyName).Purge();
-        Xmss.GeneratePrivateKey(new LocalStorageStateManager(LocalStorage, KeyName), XmssParameterSet.XMSS_SHA2_10_256, false);
+        Xmss.GeneratePrivateKey(new LocalStorageStateManager(LocalStorage, KeyName), XmssParameterSet.XMSS_SHA2_10_256, true);
     }
 
     async Task CalculatePublicKey()
@@ -139,6 +141,7 @@ else
     void Sign()
     {
         Signature = Xmss.Sign(Encoding.UTF8.GetBytes(MessageToSign));
+        SignatureLeafIndex = Xmss.GetLeafIndexOfSignature(Signature);
     }
 
     bool IsDisposed;
