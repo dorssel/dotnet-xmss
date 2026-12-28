@@ -1,5 +1,6 @@
 ﻿@*
     SPDX-FileCopyrightText: Microsoft Corporation
+    SPDX-FileCopyrightText: 2026 Frans van Dorsselaer
 
     SPDX-License-Identifier: MIT
 *@
@@ -9,7 +10,7 @@
 <FluentLayout>
     <FluentLayoutItem Area="LayoutArea.Header">
         <FluentLayoutHamburger />
-        WebAssembly
+        <FluentText Weight="TextWeight.Bold" Size="TextSize.Size600">WebAssembly</FluentText>
     </FluentLayoutItem>
     <FluentLayoutItem Area="LayoutArea.Navigation">
         <NavMenu />
@@ -29,12 +30,12 @@
 
     <FluentLayoutItem Area="LayoutArea.Footer">
         <div style="display: flex">
-            <FluentLink Href="https://www.fluentui-blazor.net" Target="LinkTarget.Blank" IconEnd="@(new Icons.Regular.Size16.ArrowExit())">
+            <FluentLink Href="https://dorssel.github.io/dotnet-xmss/" Target="LinkTarget.Blank" IconEnd="@(new Icons.Regular.Size16.ArrowExit())">
                 Documentation and demos
             </FluentLink>
             <FluentSpacer />
-            <FluentLink Href="https://learn.microsoft.com/en-us/aspnet/core/blazor" Target="LinkTarget.Blank" IconEnd="@(new Icons.Regular.Size16.ArrowExit())">
-                About Blazor
+            <FluentLink Href="https://github.com/dorssel/dotnet-xmss" Target="LinkTarget.Blank" IconEnd="@(new Icons.Regular.Size16.ArrowExit())">
+                About dotnet-xmss
             </FluentLink>
         </div>
     </FluentLayoutItem>
