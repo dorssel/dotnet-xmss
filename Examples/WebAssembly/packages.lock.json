@@ -40,21 +40,21 @@
       },
       "Microsoft.FluentUI.AspNetCore.Components": {
         "type": "Direct",
-        "requested": "[5.0.0, )",
-        "resolved": "5.0.0",
-        "contentHash": "CIfl4z7wZ0u3Sks9e2PJfKSei7tIbx5Y+wvYwMpA0ETxP8ibnGt2XY3YTiWaBG2jafJpY6UpYYdWrJKKPzTuZg==",
+        "requested": "[5.1.0, )",
+        "resolved": "5.1.0",
+        "contentHash": "9d68Jk4PI4hf9+uhF/3IdeKNkLm9fJ+n4BsG4IuZ1p6cC5ZrSV69e19GbXtpBAOfxT36DV8/U/HWxDUj7rgcaQ==",
         "dependencies": {
-          "Microsoft.AspNetCore.Components.Web": "11.0.0-rc.1.26425.128",
-          "Microsoft.Extensions.Http": "11.0.0-rc.1.26425.128"
+          "Microsoft.AspNetCore.Components.Web": "11.0.0",
+          "Microsoft.Extensions.Http": "11.0.0"
         }
       },
       "Microsoft.FluentUI.AspNetCore.Components.Icons": {
         "type": "Direct",
-        "requested": "[5.0.0, )",
-        "resolved": "5.0.0",
-        "contentHash": "Rq7cGnPqdgI70YV4jHpNW3GOp6GNfg6Y6K6jKdqltL4S5x3T3YtD3IpJNPRe28aZoDekbnl6/Fpd7ryM+BHxKg==",
+        "requested": "[5.1.0, )",
+        "resolved": "5.1.0",
+        "contentHash": "qisq1Qj9oiuG2ubj/f4aBtLd+XuCHGYunhLnwLIRRXDf0NRjAiQsq7EL1UrvYSkdgWVfR3jBhbR9NvK/u9QgvQ==",
         "dependencies": {
-          "Microsoft.FluentUI.AspNetCore.Components": "4.14.4"
+          "Microsoft.FluentUI.AspNetCore.Components": "4.14.5"
         }
       },
       "Microsoft.NET.ILLink.Tasks": {
@@ -191,11 +191,11 @@
       },
       "Microsoft.Extensions.Http": {
         "type": "Transitive",
-        "resolved": "11.0.0-rc.1.26425.128",
-        "contentHash": "/QwyZQrjhK4Bh2YEyqPEV7RqznsHtEdrh0sdYBrY6hVtxmIhVX+IHJ6AZegF1rwCPxI9Rr21dp7mHLduTfrQ9w==",
+        "resolved": "11.0.0",
+        "contentHash": "Pa5xJYtE5weFzv8sRwei1yvqCc05PareJABDtUSigzyj0xmrnG7ZU5VBy0hf5tgh7HN3/psGiOQouw5PLaQD8w==",
         "dependencies": {
-          "Microsoft.Extensions.Diagnostics": "11.0.0-rc.1.26425.128",
-          "Microsoft.Extensions.Logging": "11.0.0-rc.1.26425.128"
+          "Microsoft.Extensions.Diagnostics": "11.0.0",
+          "Microsoft.Extensions.Logging": "11.0.0"
         }
       },
       "Microsoft.Extensions.Localization.Abstractions": {
